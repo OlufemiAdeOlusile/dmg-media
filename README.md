@@ -51,15 +51,31 @@ Start with [AGENTS.md](AGENTS.md). It links to the coding skill and examples. Th
 
 ## CI and Playwright configuration
 
-The GitHub Actions workflow starts three jobs on pushes and pull requests: Chrome, Firefox and WebKit. Each job installs its browser, runs type checking, unit tests and both journeys, and keeps its own report and failure traces/screenshots for 14 days. A failed browser job does not cancel the others.
+The GitHub Actions workflow starts three jobs on pushes and pull requests: Chrome, Firefox and WebKit. Each job installs its browser, runs type checking, unit tests and both journeys. Reports, traces for every test, and failure screenshots are kept for 14 days. A failed browser job does not cancel the others.
 
 `playwright.config.ts` uses one worker, zero retries, a 60-second test timeout, and a 15-second assertion timeout. It produces console and HTML reports. Open the HTML report with `npm run report`.
 
 Retries are disabled so intermittent failures fail CI and must be investigated.
 
+To inspect a CI run, download and extract its `playwright-results-<browser>` artifact. Run `npx playwright show-report <extracted-folder>/playwright-report` and open a test's trace. You can also open a trace directly with `npx playwright show-trace <path-to-trace.zip>`.
+
+### CI location limitation
+
+Both journeys pass locally from the UK. In the [first CI run](https://github.com/OlufemiAdeOlusile/dmg-media/actions/runs/45936435859), both sites detected US runners and did not show the expected UK consent banner. All six live tests failed at that check. Browser locale and timezone do not change the runner's IP location.
+
+CI needs a UK proxy or a UK-hosted runner to exercise the same live consent flow. Standard `ubuntu-latest` runners do not offer a country selector. Once UK network access is configured, rerun all three browser jobs to confirm a green result.
+
 ## How would you reduce reliance on live production sites?
 
-I would run most checks in an owned test environment with fixed data and controlled consent settings. A local analytics collector would verify requests without depending on GA4. I would keep a small live-site suite to check the real integrations. A UK runner would cover location-dependent consent behaviour.
+To make the UK consent checks work consistently in CI, I would consider three options:
+
+- Mock only the location responses as UK. The pages and analytics requests would remain live, but the test would use a simulated location.
+- Use a UK proxy for the browser traffic to keep the full journey live.
+- Use a runner with UK internet access to keep the full journey live without a proxy.
+
+These are proposed improvements; none is configured yet.
+
+Longer term, I would run most checks in an owned test environment with fixed data and controlled consent settings. A local analytics collector would verify requests without depending on GA4. I would keep a small live-site suite to check the real integrations.
 
 ## How would you distinguish selector changes, regressions and flakiness?
 
@@ -77,6 +93,6 @@ For real devices, I would add a small Appium suite on a device farm for Android 
 
 ## Verification
 
-Type checking and all four unit tests pass. Both live journeys have passed in headless Chrome, Firefox and WebKit with zero retries. GitHub Actions has not run yet.
+Type checking and all four unit tests pass locally and in CI. Both live journeys have passed locally in headless Chrome, Firefox and WebKit with zero retries. The first GitHub Actions run failed all six live tests at the consent banner because the sites detected US runners. A passing CI run is still required.
 
 See [AI_USAGE.md](AI_USAGE.md) for the AI assistance declaration.

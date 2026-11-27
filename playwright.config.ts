@@ -18,7 +18,7 @@ export default defineConfig({
     timezoneId: 'Europe/London',
     actionTimeout: TIMEOUTS.ACTION,
     navigationTimeout: TIMEOUTS.NAVIGATION,
-    trace: 'retain-on-failure',
+    trace: 'on',
     screenshot: 'only-on-failure',
   },
   projects: [
